@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.venv/
+.python/
+.uv-cache/
+__pycache__/
+*.py[cod]
+instance/*.db
+instance/*.sqlite*
+backend/instance/*.sqlite*
+.env
+
+.env.*
+!.env.example
