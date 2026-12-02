@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Download, FilePlus2, FileText, LayoutDashboard, Lightbulb, LoaderCircle, LogOut, Menu, MoreHorizontal, Plus, Search, Settings, ShieldCheck, Sparkles, Target, Trash2, TrendingUp, Wallet, X } from 'lucide-react';
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const api = async (url, options={}) => {
-  const response = await fetch(`/api${url}`, { credentials:'include', headers:{'Content-Type':'application/json', ...(options.headers||{})}, ...options });
+  const response = await fetch(`${API_BASE_URL}/api${url}`, { credentials:'include', headers:{'Content-Type':'application/json', ...(options.headers||{})}, ...options });
   const data = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(data.error || 'Something went wrong.');
   return data;
@@ -25,7 +26,7 @@ function App(){
   const createPlan=async e=>{e.preventDefault();if(!form.idea.trim()){notify('Tell us a little about your business idea first.');return}try{const {plan}=await api('/plans/generate',{method:'POST',body:JSON.stringify(form)});setPlans(p=>[plan,...p]);setActive(plan);go('plan');notify('Your business plan is ready.')}catch(e){notify(e.message)}};
   const savePlan=async updated=>{try{const {plan}=await api(`/plans/${updated.id}`,{method:'PUT',body:JSON.stringify(updated)});setActive(plan);setPlans(p=>p.map(x=>x.id===plan.id?plan:x));notify('Changes saved.')}catch(e){notify(e.message)}};
   const deletePlan=async id=>{try{await api(`/plans/${id}`,{method:'DELETE'});setPlans(p=>p.filter(x=>x.id!==id));if(active?.id===id){setActive(null);go('dashboard')}setModal('');notify('Plan deleted.')}catch(e){notify(e.message)}};
-  const download=async id=>{try{const r=await fetch(`/api/plans/${id}/pdf`,{credentials:'include'});if(!r.ok)throw new Error('PDF download failed.');const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`business-plan-${id}.pdf`;a.click();URL.revokeObjectURL(url)}catch(e){notify(e.message)}};
+  const download=async id=>{try{const r=await fetch(`${API_BASE_URL}/api/plans/${id}/pdf`,{credentials:'include'});if(!r.ok)throw new Error('PDF download failed.');const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`business-plan-${id}.pdf`;a.click();URL.revokeObjectURL(url)}catch(e){notify(e.message)}};
   const filtered=useMemo(()=>plans.filter(p=>p.title.toLowerCase().includes(query.toLowerCase())),[plans,query]);
   if(loading)return <div className="loading-screen"><div className="brand-mark">n</div><LoaderCircle className="spin" size={20}/></div>;
   return <>

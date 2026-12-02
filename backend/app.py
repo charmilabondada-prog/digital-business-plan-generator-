@@ -7,17 +7,37 @@ from functools import wraps
 
 from flask import Flask, g, jsonify, request, send_file, session
 from flask_cors import CORS
+from dotenv import load_dotenv
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
 os.makedirs(INSTANCE_DIR, exist_ok=True)
 DB_PATH = os.environ.get("NORTHSTAR_DB", os.path.join(INSTANCE_DIR, "northstar.sqlite3"))
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "northstar-local-development-key-change-me")
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
-CORS(app, supports_credentials=True, origins=["http://localhost:5173", "http://127.0.0.1:5173"])
+is_render = os.environ.get("RENDER", "").lower() == "true"
+is_production = is_render or os.environ.get("APP_ENV", os.environ.get("FLASK_ENV", "")).lower() == "production"
+secret_key = os.environ.get("SECRET_KEY")
+if is_production and not secret_key:
+    raise RuntimeError("SECRET_KEY must be set in the production environment.")
+app.secret_key = secret_key or "northstar-local-development-key-change-me"
+cookie_samesite = os.environ.get("SESSION_COOKIE_SAMESITE", "None" if is_production else "Lax")
+cookie_secure = os.environ.get("SESSION_COOKIE_SECURE", "true" if is_production else "false").lower() == "true"
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE=cookie_samesite,
+    SESSION_COOKIE_SECURE=cookie_secure,
+)
+frontend_origins = {
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+}
+frontend_url = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
+if frontend_url:
+    frontend_origins.add(frontend_url)
+CORS(app, supports_credentials=True, origins=sorted(frontend_origins))
 
 
 def db():
@@ -329,4 +349,4 @@ def plan_pdf(plan_id):
 init_db()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "5000")), debug=os.environ.get("FLASK_DEBUG") == "1")
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")), debug=os.environ.get("FLASK_DEBUG") == "1")

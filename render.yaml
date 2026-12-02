@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: digital-business-plan-api
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: gunicorn --chdir backend app:app --bind 0.0.0.0:${PORT:-10000}
+    disk:
+      name: digital-business-plan-data
+      mountPath: /opt/render/project/src/backend/instance
+      sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: NORTHSTAR_DB
+        value: /opt/render/project/src/backend/instance/northstar.sqlite3
+      - key: SESSION_COOKIE_SAMESITE
+        value: None
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
